@@ -489,6 +489,30 @@ variable "deployment_configuration_strategy" {
   }
 }
 
+variable "linear_deployment_configuration" {
+  type = object({
+    step_bake_time_minutes = optional(number)
+    step_percent = optional(number)
+  })
+  nullable = true
+  default = null
+  description = "Customize the linear deployment strategy. If not provided uses default parameters. Ignored when var.deployment_configuration_strategy != LINEAR"
+}
+
+variable "canary_deployment_configuration" {
+  type = object({
+    bake_time_minutes = number // Minutes to wait before all traffic is shifted to the new deployment
+    canary_percent = number // Percentage of traffic that is routed to the canary
+  })
+  description = "Customize the Canary deployment strategy. Required when var.deployment_configuration_strategy = CANARY."
+
+  validation {
+    // Opposed to Linear we don't want to make any assumptions about a service for Canary deployments
+    condition = var.deployment_configuration_strategy == "CANARY" && var.canary_deployment_configuration != null
+    error_message = "When CANARY deployment strategy is set, you must configure `canary_deployment_configuration`"
+  }
+}
+
 variable "deployment_lifecycle_hooks" {
   type = list(object({
     // Can trigger the same hook on multiple stages

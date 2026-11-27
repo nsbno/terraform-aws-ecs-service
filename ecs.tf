@@ -535,6 +535,14 @@ locals {
 }
 # == End of hack ==
 
+locals {
+  linear_configuration = var.linear_deployment_configuration != null ? var.linear_deployment_configuration : {
+    // Mirrors the structure of var.linear_deployment_configuration
+    step_bake_time_minutes = null
+    step_percent = null
+  }
+}
+
 resource "aws_ecs_service" "service" {
   # Always create a count to ease transition where we had multiple services before
   count = var.service_name != "" ? 1 : 0
@@ -570,6 +578,24 @@ resource "aws_ecs_service" "service" {
   deployment_configuration {
     strategy             = var.deployment_configuration_strategy
     bake_time_in_minutes = var.rollback_window_in_minutes
+
+    dynamic "canary_configuration" {
+      for_each = var.deployment_configuration_strategy == "CANARY" ? [var.canary_deployment_configuration] : []
+      content {
+        canary_bake_time_in_minutes = canary_configuration.value.bake_time_minutes
+        canary_percent = canary_configuration.value.canary_percent
+      }
+    }
+
+    dynamic "linear_configuration" {
+      // linear_configuration is required by AWS when the strategy is LINEAR,
+      // but we provide a simple default configuration for those who don't want to specify anything
+      for_each = var.deployment_configuration_strategy == "LINEAR" ? [local.linear_configuration] : []
+      content {
+        step_bake_time_in_minutes = coalesce(linear_configuration.value.step_bake_time_minutes, 5)
+        step_percent = coalesce(linear_configuration.value.step_percent, 20)
+      }
+    }
 
     dynamic "lifecycle_hook" {
       for_each = var.deployment_lifecycle_hooks
