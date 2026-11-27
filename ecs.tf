@@ -539,7 +539,7 @@ locals {
   linear_configuration = var.linear_deployment_configuration != null ? var.linear_deployment_configuration : {
     // Mirrors the structure of var.linear_deployment_configuration
     step_bake_time_minutes = null
-    step_percent = null
+    step_percent           = null
   }
 }
 
@@ -583,7 +583,7 @@ resource "aws_ecs_service" "service" {
       for_each = var.deployment_configuration_strategy == "CANARY" ? [var.canary_deployment_configuration] : []
       content {
         canary_bake_time_in_minutes = canary_configuration.value.bake_time_minutes
-        canary_percent = canary_configuration.value.canary_percent
+        canary_percent              = canary_configuration.value.canary_percent
       }
     }
 
@@ -593,7 +593,7 @@ resource "aws_ecs_service" "service" {
       for_each = var.deployment_configuration_strategy == "LINEAR" ? [local.linear_configuration] : []
       content {
         step_bake_time_in_minutes = coalesce(linear_configuration.value.step_bake_time_minutes, 5)
-        step_percent = coalesce(linear_configuration.value.step_percent, 20)
+        step_percent              = coalesce(linear_configuration.value.step_percent, 20)
       }
     }
 
@@ -603,6 +603,9 @@ resource "aws_ecs_service" "service" {
         lifecycle_stages = lifecycle_hook.value.stages
         target_type      = lifecycle_hook.value.target_type
         hook_details     = lifecycle_hook.value.details
+        hook_target_arn  = lifecycle_hook.value.target_arn
+
+        role_arn = aws_iam_role.lifecycle_hooks[0].arn
 
         timeout_configuration {
           action = lifecycle_hook.value.timeout_configuration != null ? lifecycle_hook.value.timeout_configuration.action : null
@@ -611,11 +614,10 @@ resource "aws_ecs_service" "service" {
             45
           )
         }
-
-        role_arn = aws_iam_role.lifecycle_hooks[0].arn
       }
     }
 
+    // Outdated approach. Use var.deployment_lifecycle_hooks
     dynamic "lifecycle_hook" {
       for_each = var.lifecycle_hooks
       content {

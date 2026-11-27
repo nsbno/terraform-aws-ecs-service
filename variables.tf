@@ -492,17 +492,17 @@ variable "deployment_configuration_strategy" {
 variable "linear_deployment_configuration" {
   type = object({
     step_bake_time_minutes = optional(number)
-    step_percent = optional(number)
+    step_percent           = optional(number)
   })
-  nullable = true
-  default = null
+  nullable    = true
+  default     = null
   description = "Customize the linear deployment strategy. If not provided uses default parameters. Ignored when var.deployment_configuration_strategy != LINEAR"
 }
 
 variable "canary_deployment_configuration" {
   type = object({
     bake_time_minutes = number // Minutes to wait before all traffic is shifted to the new deployment
-    canary_percent = number // Percentage of traffic that is routed to the canary
+    canary_percent    = number // Percentage of traffic that is routed to the canary
   })
   nullable    = true
   default     = null
@@ -525,9 +525,10 @@ variable "deployment_lifecycle_hooks" {
     }))
   }))
   default     = []
-  description = "Use Lifecycle Hooks to trigger custom logic during deployments. Can be used to continue/abort deployments, or run smoke tests"
+  description = "Use Lifecycle Hooks to trigger custom logic during deployments. Can be used to continue/abort deployments, or run smoke tests. Note! Rolling deploy doesn't react to *_TRAFFIC_SHIFT hooks, because it doesn't use the test-listeners"
 }
 
+// Did a quick check through our own organization, and noone uses this variable
 variable "lifecycle_hooks" {
   description = "[DEPRECATED, Use deployment_lifecycle_hooks instead] Configuration for lifecycle hooks."
   type = list(object({
@@ -535,7 +536,7 @@ variable "lifecycle_hooks" {
     role_arn         = string
     lifecycle_stages = list(string)
   }))
-  default    = []
+  default = []
 }
 
 variable "datadog_environment_variables" {
