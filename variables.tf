@@ -20,6 +20,13 @@ variable "is_preview_supported" {
   default     = true
 }
 
+variable "availability_zone_rebalancing_enabled" {
+  type = bool
+  description = "AWS automatically redistributes Tasks within the service across AZs. Mitigates risk of service impairments because of underlying infrastructure failures or lifecycle activities"
+  // Defaults to true, but existing services (before this option was introduced) defaulted to disabled
+  default = true
+}
+
 variable "application_container" {
   description = "The application that is being run by the service"
 

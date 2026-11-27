@@ -556,6 +556,8 @@ resource "aws_ecs_service" "service" {
   enable_execute_command             = var.enable_execute_command
   force_new_deployment               = var.force_new_deployment
 
+  availability_zone_rebalancing = var.availability_zone_rebalancing_enabled ? "ENABLED" : "DISABLED"
+
   deployment_controller {
     type = var.deployment_controller_type
   }
