@@ -572,6 +572,26 @@ resource "aws_ecs_service" "service" {
     bake_time_in_minutes = var.rollback_window_in_minutes
 
     dynamic "lifecycle_hook" {
+      for_each = var.deployment_lifecycle_hooks
+      content {
+        lifecycle_stages = lifecycle_hook.value.stages
+        target_type      = lifecycle_hook.value.target_type
+        hook_details     = lifecycle_hook.value.details
+
+        timeout_configuration {
+          action = lifecycle_hook.value.timeout_configuration != null ? lifecycle_hook.value.timeout_configuration.action : null
+          timeout_in_minutes = coalesce(
+            lifecycle_hook.value.timeout_configuration != null ? lifecycle_hook.value.timeout_configuration.timeout_in_minutes : null,
+            45
+          )
+        }
+
+        // TODO(fredrik) Add one IAM role with access to invoke all lifecycle targets in ths list
+        role_arn = null
+      }
+    }
+
+    dynamic "lifecycle_hook" {
       for_each = var.lifecycle_hooks
       content {
         hook_target_arn  = lifecycle_hook.value.hook_target_arn

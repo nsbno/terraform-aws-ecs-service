@@ -21,7 +21,7 @@ variable "is_preview_supported" {
 }
 
 variable "availability_zone_rebalancing_enabled" {
-  type = bool
+  type        = bool
   description = "AWS automatically redistributes Tasks within the service across AZs. Mitigates risk of service impairments because of underlying infrastructure failures or lifecycle activities"
   // Defaults to true, but existing services (before this option was introduced) defaulted to disabled
   default = true
@@ -479,24 +479,44 @@ variable "deployment_circuit_breaker" {
 }
 
 variable "deployment_configuration_strategy" {
-  description = "The deployment strategy to use for the service. Valid values are ROLLING, BLUE_GREEN"
+  description = "The deployment strategy to use for the service. Defaults to the simplest and most suitable one: ROLLING. Valid values are ROLLING, BLUE_GREEN, LINEAR, CANARY"
   type        = string
   default     = "ROLLING"
 
   validation {
-    condition     = contains(["ROLLING", "BLUE_GREEN"], var.deployment_configuration_strategy)
-    error_message = "The deployment_strategy must be one of: ROLLING, BLUE_GREEN"
+    condition     = contains(["ROLLING", "BLUE_GREEN", "LINEAR", "CANARY"], var.deployment_configuration_strategy)
+    error_message = "The deployment_strategy must be one of: ROLLING, BLUE_GREEN, LINEAR, CANARY"
   }
 }
 
+variable "deployment_lifecycle_hooks" {
+  type = list(object({
+    // Can trigger the same hook on multiple stages
+    stages      = set(string)      // Must match https://registry.terraform.io/providers/hashicorp/aws/6.69.0/docs/resources/ecs_service#lifecycle_stages-1
+    target_arn  = optional(string) // Required when type is Lambda
+    target_type = optional(string, "AWS_LAMBDA")
+    details     = optional(string)
+
+    timeout_configuration = optional(object({
+      action = optional(string, "ROLLBACK") // Valid values are ROLLBACK or CONTINUE
+      // AWS's default is 24 hours, but we think 45 minutes is more suitable,
+      // given GitHub Actions' tokens are typically 60 minutes
+      timeout_in_minutes = optional(number, 45)
+    }))
+  }))
+  nullable    = true
+  default     = null
+  description = "Use Lifecycle Hooks to trigger custom logic during deployments. Can be used to continue/abort deployments, or run smoke tests"
+}
+
 variable "lifecycle_hooks" {
-  description = "Configuration for lifecycle hooks."
+  description = "[DEPRECATED, Use deployment_lifecycle_hooks instead] Configuration for lifecycle hooks."
   type = list(object({
     hook_target_arn  = string
     role_arn         = string
     lifecycle_stages = list(string)
   }))
-  default = []
+  default    = []
 }
 
 variable "datadog_environment_variables" {
