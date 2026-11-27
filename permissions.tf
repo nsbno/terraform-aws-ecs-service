@@ -204,6 +204,47 @@ resource "aws_iam_role_policy" "for_load_balancers" {
   policy = data.aws_iam_policy_document.load_balancer_and_target_groups.json
 }
 
+/*
+ * == Role for deployment lifecycle hooks
+ *
+ * A single role that ECS assumes to invoke the targets of all lifecycle hooks.
+ * Only created when there are hooks.
+ */
+
+locals {
+  lifecycle_hook_lambda_arns = toset([
+    for hook in coalesce(var.deployment_lifecycle_hooks, []) : hook.target_arn
+    if hook.target_type == "AWS_LAMBDA" && hook.target_arn != null
+  ])
+  has_lifecycle_hooks = length(coalesce(var.deployment_lifecycle_hooks, [])) > 0
+}
+
+resource "aws_iam_role" "lifecycle_hooks" {
+  count = local.has_lifecycle_hooks ? 1 : 0
+
+  name               = "${var.service_name}-lifecycle-hooks"
+  description        = "Role used by ECS lifecycle hooks to trigger Lambda Targets"
+  assume_role_policy = data.aws_iam_policy_document.load_balancers_assume.json
+}
+
+data "aws_iam_policy_document" "lifecycle_hooks" {
+  count = local.has_lifecycle_hooks ? 1 : 0
+
+  statement {
+    effect    = "Allow"
+    actions   = ["lambda:InvokeFunction"]
+    resources = tolist(local.lifecycle_hook_lambda_arns)
+  }
+}
+
+resource "aws_iam_role_policy" "lifecycle_hooks" {
+  count = local.has_lifecycle_hooks ? 1 : 0
+
+  name   = "${var.service_name}-lifecycle-hooks"
+  role   = aws_iam_role.lifecycle_hooks[0].id
+  policy = data.aws_iam_policy_document.lifecycle_hooks[0].json
+}
+
 // Fetch info about each secret, so we can automatically discover which KMS
 // key permissions are needed
 data "aws_secretsmanager_secret" "secrets_to_read" {

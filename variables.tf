@@ -504,13 +504,9 @@ variable "canary_deployment_configuration" {
     bake_time_minutes = number // Minutes to wait before all traffic is shifted to the new deployment
     canary_percent = number // Percentage of traffic that is routed to the canary
   })
+  nullable    = true
+  default     = null
   description = "Customize the Canary deployment strategy. Required when var.deployment_configuration_strategy = CANARY."
-
-  validation {
-    // Opposed to Linear we don't want to make any assumptions about a service for Canary deployments
-    condition = var.deployment_configuration_strategy == "CANARY" && var.canary_deployment_configuration != null
-    error_message = "When CANARY deployment strategy is set, you must configure `canary_deployment_configuration`"
-  }
 }
 
 variable "deployment_lifecycle_hooks" {
@@ -519,7 +515,7 @@ variable "deployment_lifecycle_hooks" {
     stages      = set(string)      // Must match https://registry.terraform.io/providers/hashicorp/aws/6.69.0/docs/resources/ecs_service#lifecycle_stages-1
     target_arn  = optional(string) // Required when type is Lambda
     target_type = optional(string, "AWS_LAMBDA")
-    details     = optional(string)
+    details     = optional(string) // Valid JSON. Parameters that ECS passes to your Lambda Function
 
     timeout_configuration = optional(object({
       action = optional(string, "ROLLBACK") // Valid values are ROLLBACK or CONTINUE
@@ -528,8 +524,7 @@ variable "deployment_lifecycle_hooks" {
       timeout_in_minutes = optional(number, 45)
     }))
   }))
-  nullable    = true
-  default     = null
+  default     = []
   description = "Use Lifecycle Hooks to trigger custom logic during deployments. Can be used to continue/abort deployments, or run smoke tests"
 }
 

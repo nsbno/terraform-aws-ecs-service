@@ -612,8 +612,7 @@ resource "aws_ecs_service" "service" {
           )
         }
 
-        // TODO(fredrik) Add one IAM role with access to invoke all lifecycle targets in ths list
-        role_arn = null
+        role_arn = aws_iam_role.lifecycle_hooks[0].arn
       }
     }
 
