@@ -25,6 +25,7 @@ jobs:
           - examples/autoscaling-predictive
           - examples/autoscaling-with-custom-metrics
           - examples/blue-green-deployment
+          - examples/smoke-testing
     uses: nsbno/platform-actions/.github/workflows/lint.terraform.yml@v2
     with:
       working-directory: ${{ matrix.working_directory }}

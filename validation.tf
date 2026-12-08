@@ -16,3 +16,13 @@ resource "terraform_data" "datadog_and_instrumentation_runtime" {
     }
   }
 }
+
+resource "terraform_data" "canary_requires_configuration" {
+  lifecycle {
+    precondition {
+      // Opposed to Linear we don't want to make any assumptions about a service for Canary deployments
+      condition     = var.deployment_configuration_strategy != "CANARY" || var.canary_deployment_configuration != null
+      error_message = "When CANARY deployment strategy is set, you must configure `canary_deployment_configuration`"
+    }
+  }
+}
